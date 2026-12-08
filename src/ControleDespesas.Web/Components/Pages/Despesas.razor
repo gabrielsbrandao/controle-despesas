@@ -1,0 +1,64 @@
+@page "/despesas"
+@attribute [Authorize]
+@inject DespesasCliente Cliente
+
+<h1>Minhas despesas</h1>
+<p><a class="botao" href="/despesas/nova">Nova despesa</a></p>
+
+@if (erro is not null)
+{
+    <p class="aviso">@erro</p>
+}
+else if (itens is null)
+{
+    <p>Carregando…</p>
+}
+else if (itens.Count == 0)
+{
+    <p>Nenhuma despesa ainda.</p>
+}
+else
+{
+    <table>
+        <thead>
+            <tr>
+                <th>Data</th>
+                <th>Descrição</th>
+                <th>Categoria</th>
+                <th>Valor</th>
+                <th>Status</th>
+                <th>Comprovantes</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in itens)
+            {
+                <tr>
+                    <td>@item.DataCompetencia.ToString("dd/MM/yyyy")</td>
+                    <td>@item.Descricao</td>
+                    <td>@item.Categoria</td>
+                    <td>@item.Valor.ToString("C")</td>
+                    <td><span class="selo @item.Status.ToLowerInvariant()">@item.Status</span></td>
+                    <td>@item.Comprovantes</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private IReadOnlyList<DespesaRemota>? itens;
+    private string? erro;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            itens = await Cliente.MinhasAsync();
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException)
+        {
+            erro = ex.Message;
+        }
+    }
+}

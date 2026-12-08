@@ -1,0 +1,109 @@
+@page "/despesas/nova"
+@attribute [Authorize]
+@inject DespesasCliente Cliente
+@inject NavigationManager Navegacao
+
+<h1>Nova despesa</h1>
+
+@if (categorias is null)
+{
+    <p>Carregando categorias…</p>
+}
+else
+{
+    <EditForm Model="pedido" OnValidSubmit="Salvar" FormName="nova" class="cartao">
+        <label>
+            Categoria
+            <InputSelect @bind-Value="pedido.CategoriaId">
+                @foreach (var categoria in categorias)
+                {
+                    <option value="@categoria.Id">@categoria.Nome</option>
+                }
+            </InputSelect>
+        </label>
+        <label>
+            Descrição
+            <InputText @bind-Value="pedido.Descricao" />
+        </label>
+        <label>
+            Valor
+            <InputNumber @bind-Value="pedido.Valor" />
+        </label>
+        <label>
+            Data
+            <InputDate @bind-Value="pedido.Data" />
+        </label>
+        <label>
+            Comprovante
+            <InputFile OnChange="Selecionar" accept=".pdf,.png,.jpg,.jpeg,.webp" />
+        </label>
+        @if (!string.IsNullOrEmpty(erro))
+        {
+            <p class="aviso">@erro</p>
+        }
+        <div class="acoes">
+            <button class="botao secundario" type="submit" disabled="@ocupado" @onclick="() => enviar = false">Salvar rascunho</button>
+            <button class="botao" type="submit" disabled="@ocupado" @onclick="() => enviar = true">Enviar para aprovação</button>
+        </div>
+    </EditForm>
+}
+
+@code {
+    private List<CategoriaRemota>? categorias;
+    private PedidoFormulario pedido = new();
+    private IBrowserFile? arquivo;
+    private string? erro;
+    private bool ocupado;
+    private bool enviar;
+
+    protected override async Task OnInitializedAsync()
+    {
+        categorias = (await Cliente.CategoriasAsync()).ToList();
+        if (categorias.Count > 0)
+            pedido.CategoriaId = categorias[0].Id;
+        pedido.Data = DateOnly.FromDateTime(DateTime.Today);
+    }
+
+    private void Selecionar(InputFileChangeEventArgs evento) => arquivo = evento.File;
+
+    private async Task Salvar()
+    {
+        erro = null;
+        ocupado = true;
+        try
+        {
+            var criada = await Cliente.CriarAsync(new CriarDespesaPedido(
+                pedido.CategoriaId,
+                pedido.Descricao,
+                pedido.Valor,
+                pedido.Data));
+
+            if (arquivo is not null)
+            {
+                await using var stream = arquivo.OpenReadStream(5 * 1024 * 1024);
+                await Cliente.AnexarAsync(criada.Id, arquivo.Name, arquivo.ContentType, stream);
+            }
+
+            if (enviar)
+                await Cliente.EnviarAsync(criada.Id);
+
+            Navegacao.NavigateTo("/despesas");
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException)
+        {
+            erro = ex.Message;
+        }
+        finally
+        {
+            ocupado = false;
+        }
+    }
+
+    private sealed class PedidoFormulario
+    {
+        public Guid CategoriaId { get; set; }
+        public string Descricao { get; set; } = "";
+        public decimal Valor { get; set; }
+        public DateOnly Data { get; set; }
+    }
+}

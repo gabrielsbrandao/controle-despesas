@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ControleDespesas.Api/ControleDespesas.Api.csproj" />
+    <Project Path="src/ControleDespesas.Application/ControleDespesas.Application.csproj" />
+    <Project Path="src/ControleDespesas.Domain/ControleDespesas.Domain.csproj" />
+    <Project Path="src/ControleDespesas.Infrastructure/ControleDespesas.Infrastructure.csproj" />
+    <Project Path="src/ControleDespesas.Web/ControleDespesas.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ControleDespesas.Api.Tests/ControleDespesas.Api.Tests.csproj" />
+    <Project Path="tests/ControleDespesas.Application.Tests/ControleDespesas.Application.Tests.csproj" />
+    <Project Path="tests/ControleDespesas.Domain.Tests/ControleDespesas.Domain.Tests.csproj" />
+  </Folder>
+</Solution>

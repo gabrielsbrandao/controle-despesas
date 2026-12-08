@@ -1,0 +1,100 @@
+@page "/financeiro"
+@attribute [Authorize(Roles = "Financeiro")]
+@inject DespesasCliente Cliente
+
+<h1>Pagamentos</h1>
+
+@if (totais is not null)
+{
+    <h2>Aprovado e pago no mês</h2>
+    @if (totais.Count == 0)
+    {
+        <p>Sem totais neste período.</p>
+    }
+    else
+    {
+        <ul class="totais">
+            @foreach (var total in totais)
+            {
+                <li><span>@total.Categoria</span><strong>@total.Total.ToString("C")</strong></li>
+            }
+        </ul>
+    }
+}
+
+<h2>Aguardando pagamento</h2>
+@if (erro is not null)
+{
+    <p class="aviso">@erro</p>
+}
+else if (itens is null)
+{
+    <p>Carregando…</p>
+}
+else if (itens.Count == 0)
+{
+    <p>Nada aprovado para pagar.</p>
+}
+else
+{
+    <table>
+        <thead>
+            <tr>
+                <th>Data</th>
+                <th>Descrição</th>
+                <th>Categoria</th>
+                <th>Valor</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in itens)
+            {
+                <tr>
+                    <td>@item.DataCompetencia.ToString("dd/MM/yyyy")</td>
+                    <td>@item.Descricao</td>
+                    <td>@item.Categoria</td>
+                    <td>@item.Valor.ToString("C")</td>
+                    <td><button class="botao" @onclick="() => Pagar(item.Id)">Marcar paga</button></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<DespesaRemota>? itens;
+    private IReadOnlyList<TotalRemoto>? totais;
+    private string? erro;
+
+    protected override async Task OnInitializedAsync() => await Carregar();
+
+    private async Task Carregar()
+    {
+        try
+        {
+            var hoje = DateOnly.FromDateTime(DateTime.Today);
+            var inicio = new DateOnly(hoje.Year, hoje.Month, 1);
+            itens = (await Cliente.PagamentoAsync()).ToList();
+            totais = await Cliente.TotaisAsync(inicio, hoje);
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException)
+        {
+            erro = ex.Message;
+        }
+    }
+
+    private async Task Pagar(Guid id)
+    {
+        erro = null;
+        try
+        {
+            await Cliente.PagarAsync(id);
+            await Carregar();
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException)
+        {
+            erro = ex.Message;
+        }
+    }
+}

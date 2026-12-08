@@ -1,0 +1,95 @@
+@page "/aprovacao"
+@attribute [Authorize(Roles = "Gestor")]
+@inject DespesasCliente Cliente
+
+<h1>Fila de aprovação</h1>
+
+@if (erro is not null)
+{
+    <p class="aviso">@erro</p>
+}
+else if (itens is null)
+{
+    <p>Carregando…</p>
+}
+else if (itens.Count == 0)
+{
+    <p>Nada aguardando aprovação.</p>
+}
+else
+{
+    <table>
+        <thead>
+            <tr>
+                <th>Data</th>
+                <th>Descrição</th>
+                <th>Categoria</th>
+                <th>Valor</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in itens)
+            {
+                <tr>
+                    <td>@item.DataCompetencia.ToString("dd/MM/yyyy")</td>
+                    <td>@item.Descricao</td>
+                    <td>@item.Categoria</td>
+                    <td>@item.Valor.ToString("C")</td>
+                    <td class="acoes">
+                        <button class="botao" @onclick="() => Aprovar(item.Id)">Aprovar</button>
+                        <input @bind="motivos[item.Id]" placeholder="Motivo da recusa" />
+                        <button class="botao secundario" @onclick="() => Recusar(item.Id)">Recusar</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<DespesaRemota>? itens;
+    private string? erro;
+    private readonly Dictionary<Guid, string> motivos = [];
+
+    protected override async Task OnInitializedAsync() => await Carregar();
+
+    private async Task Carregar()
+    {
+        try
+        {
+            itens = (await Cliente.AprovacaoAsync()).ToList();
+            foreach (var item in itens)
+                motivos.TryAdd(item.Id, "");
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException)
+        {
+            erro = ex.Message;
+        }
+    }
+
+    private async Task Aprovar(Guid id)
+    {
+        await Executar(() => Cliente.AprovarAsync(id));
+    }
+
+    private async Task Recusar(Guid id)
+    {
+        motivos.TryGetValue(id, out var motivo);
+        await Executar(() => Cliente.RecusarAsync(id, motivo ?? ""));
+    }
+
+    private async Task Executar(Func<Task> acao)
+    {
+        erro = null;
+        try
+        {
+            await acao();
+            await Carregar();
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException)
+        {
+            erro = ex.Message;
+        }
+    }
+}

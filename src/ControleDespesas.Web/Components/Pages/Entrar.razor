@@ -1,0 +1,53 @@
+@page "/entrar"
+@attribute [AllowAnonymous]
+@inject DespesasCliente Cliente
+@inject ProvedorAutenticacao Provedor
+@inject NavigationManager Navegacao
+
+<h1>Entrar</h1>
+<form class="cartao" @onsubmit="Enviar">
+    <label>
+        E-mail
+        <input type="email" @bind="email" required />
+    </label>
+    <label>
+        Senha
+        <input type="password" @bind="senha" required />
+    </label>
+    @if (!string.IsNullOrEmpty(erro))
+    {
+        <p class="aviso">@erro</p>
+    }
+    <button class="botao" type="submit" disabled="@ocupado">Entrar</button>
+</form>
+
+@code {
+    private string email = "";
+    private string senha = "";
+    private string? erro;
+    private bool ocupado;
+
+    private async Task Enviar()
+    {
+        erro = null;
+        ocupado = true;
+        try
+        {
+            var sessao = await Cliente.EntrarAsync(email, senha);
+            await Provedor.EntrarAsync(sessao);
+            Navegacao.NavigateTo("/despesas");
+        }
+        catch (ApiException)
+        {
+            erro = "E-mail ou senha não conferem.";
+        }
+        catch (HttpRequestException)
+        {
+            erro = "A API não respondeu. Confira se ela está em http://localhost:5080.";
+        }
+        finally
+        {
+            ocupado = false;
+        }
+    }
+}

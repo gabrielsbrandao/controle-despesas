@@ -1,0 +1,30 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "Despesas@Dev2026"
+    ports:
+      - "1433:1433"
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+
+  api:
+    build: .
+    depends_on:
+      - sqlserver
+      - rabbitmq
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__Padrao: "Server=sqlserver;Database=ControleDespesas;User Id=sa;Password=Despesas@Dev2026;TrustServerCertificate=True"
+      Jwt__Chave: "despesas-chave-de-laboratorio-nao-usar-em-producao"
+      RabbitMQ__Habilitado: "true"
+      RabbitMQ__Host: rabbitmq
+      Cors__Origem: http://localhost:5136
+    ports:
+      - "5080:8080"

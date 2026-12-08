@@ -1,0 +1,36 @@
+﻿@inherits LayoutComponentBase
+@inject ProvedorAutenticacao Provedor
+@inject NavigationManager Navegacao
+
+<div class="casca">
+    <header>
+        <a class="marca" href="/">Controle de despesas</a>
+        <AuthorizeView>
+            <Authorized>
+                <nav>
+                    <a href="/despesas">Minhas</a>
+                    <a href="/despesas/nova">Nova</a>
+                    <AuthorizeView Roles="Gestor" Context="gestor">
+                        <a href="/aprovacao">Aprovar</a>
+                    </AuthorizeView>
+                    <AuthorizeView Roles="Financeiro" Context="financeiro">
+                        <a href="/financeiro">Financeiro</a>
+                    </AuthorizeView>
+                </nav>
+                <span class="quem">@context.User.Identity?.Name</span>
+                <button type="button" class="texto" @onclick="Sair">Sair</button>
+            </Authorized>
+        </AuthorizeView>
+    </header>
+    <main>
+        @Body
+    </main>
+</div>
+
+@code {
+    private async Task Sair()
+    {
+        await Provedor.SairAsync();
+        Navegacao.NavigateTo("/entrar");
+    }
+}
